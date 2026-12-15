@@ -1,0 +1,1 @@
+C:\Users\yian4\Documents\Codex\2026-12-15\new-chat\outputs\christmas-card-wasm\target\wasm32-unknown-unknown\release\card_core.wasm: C:\Users\yian4\Documents\Codex\2026-12-15\new-chat\outputs\christmas-card-wasm\src\lib.rs
