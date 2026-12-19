@@ -102,3 +102,21 @@ input[type=range] { width:95px; accent-color:var(--gold); }
 @media(max-width:850px) {
   .library { position:static; max-height:65vh; max-height:65dvh; }
 }
+
+.studio-doors { position:fixed; inset:0; z-index:20; display:flex; pointer-events:none; visibility:hidden; animation:doorsHide .85s both; }
+.studio-opened .studio-doors { display:none; }
+.studio-doors > div { width:50%; height:100%; background:repeating-linear-gradient(90deg,#10372e 0 32px,#164737 33px 36px); border:5px solid #b99451; box-shadow:inset 0 0 35px #061c16; }
+.door-left { animation:doorLeft .8s ease-in-out both; }
+.door-right { animation:doorRight .8s ease-in-out both; }
+@keyframes doorLeft { from {transform:translateX(0)} to {transform:translateX(-101%)} }
+@keyframes doorRight { from {transform:translateX(0)} to {transform:translateX(101%)} }
+@keyframes doorsHide { 0%,99% {visibility:visible} 100% {visibility:hidden} }
+.background-control { position:absolute; right:8px; bottom:8px; line-height:1.4; color:var(--cream); background:#09251feF; border:1px solid var(--gold); border-radius:12px; padding:5px 8px; font-size:.8rem; }
+.background-control summary { cursor:pointer; }
+.background-control > div { display:flex; align-items:center; gap:5px; padding-top:5px; }
+.background-control input[type=color] { width:28px; height:28px; padding:0; }
+#bgHex { width:76px; background:var(--forest); color:var(--cream); border:1px solid #82703e; border-radius:5px; font:12px monospace; }
+.flying-gift { position:fixed; z-index:15; pointer-events:none; font-size:54px; line-height:1; }
+.gift-card { position:absolute; width:64px; height:48px; bottom:24px; left:50%; border:2px solid var(--gold); border-radius:3px; animation:cardIntoGift .35s ease-in both; }
+@keyframes cardIntoGift { from {transform:translate(-50%,-45%) scale(1.5);opacity:1} to {transform:translate(-50%,25%) scale(.1);opacity:0} }
+@media(prefers-reduced-motion:reduce) { .studio-doors,.flying-gift { display:none !important; } }

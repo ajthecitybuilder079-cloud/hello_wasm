@@ -34,13 +34,14 @@ let drag=null, resize=null, editing=-1, cancelEdit=false;
 let snow=false, frame=0, lastTime, wind=0, gravity=32, particleScale=1;
 const textInput = $('#canvasText');
 const images=new Map();let nextImageId=1, previewColor=null;
+let bgPreview=null;
 function rgbHex(n){return '#'+n.toString(16).padStart(6,'0');}
 
 function element(i) {
   const kind=editor.kind(i), asset=kind===18?images.get(editor.image_id(i)):null;
   const shape=kind===18?{type:'image',w:asset?.w||100,h:asset?.h||100,asset}:shapes[kind];
   return {...shape, kind, x:resize?.i===i?resize.x:editor.x(i)+(drag?.i===i?drag.dx:0),
-    y:resize?.i===i?resize.y:editor.y(i)+(drag?.i===i?drag.dy:0), color:shape.fixed||(previewColor?.i===i?previewColor.hex:rgbHex(editor.color(i))),
+    y:resize?.i===i?resize.y:editor.y(i)+(drag?.i===i?drag.dy:0), color:(i===0&&bgPreview)||shape.fixed||(previewColor?.i===i?previewColor.hex:rgbHex(editor.color(i))),
     text:shape.type==='text'?(editing===i?textInput.value:editor.text(i)):'',
     scale:(resize?.i===i?resize.scale:editor.scale(i))/100};
 }
@@ -73,6 +74,11 @@ function drawParticles(){
   ctx.restore();
 }
 function render(selection=true, particles=true){
+  if(bgPreview===null){
+    const hex=rgbHex(editor.color(0));
+    if(document.activeElement!==$('#bgHex'))$('#bgHex').value=hex.toUpperCase();
+    if(document.activeElement!==$('#bgPicker'))$('#bgPicker').value=hex;
+  }
   ctx.clearRect(0,0,800,600);
   for(let i=0;i<100;i++)if(editor.exists(i))draw(element(i));
   if(particles)drawParticles();
@@ -89,6 +95,20 @@ function render(selection=true, particles=true){
   const sColor=s>=0?editor.color_index(s):-1;
   document.querySelectorAll('.swatch').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===sColor)));
 }
+const bgPicker=$('#bgPicker'),bgHex=$('#bgHex');
+function previewBackground(hex){
+  if(!/^#[0-9a-f]{6}$/i.test(hex))return;
+  bgPreview=hex;render();
+}
+function commitBackground(hex){
+  if(/^#[0-9a-f]{6}$/i.test(hex))editor.set_background(parseInt(hex.slice(1),16));
+  bgPreview=null;render();
+}
+bgPicker.oninput=()=>{bgHex.value=bgPicker.value.toUpperCase();previewBackground(bgPicker.value);};
+bgPicker.onchange=()=>commitBackground(bgPicker.value);
+bgHex.oninput=()=>previewBackground(bgHex.value);
+bgHex.onchange=()=>commitBackground(bgHex.value);
+bgHex.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();bgHex.blur();}};
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)*800/r.width,y:(ev.clientY-r.top)*600/r.height};}
 function hit(x,y){for(let i=99;i>=0;i--){if(!editor.exists(i)||editor.locked(i))continue;const b=bounds(element(i));if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i;}return -1;}
 function beginText(i){
@@ -265,6 +285,25 @@ $('#redoBtn').onclick=()=>action(()=>editor.redo(),'已重做');
 function celebrate(){
   const button=$('#exportBtn');button.classList.remove('exported');void button.offsetWidth;button.classList.add('exported');
   const g=$('#greeting');g.classList.remove('show');void g.offsetWidth;g.classList.add('show');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const source=canvas.getBoundingClientRect(),dest=button.getBoundingClientRect();
+  const gift=document.createElement('div');gift.className='flying-gift';gift.setAttribute('aria-hidden','true');
+  const box=document.createElement('span');box.textContent='🎁';gift.append(box);
+  // Mobile uses only the gift icon to avoid copying the canvas.
+  if(matchMedia('(min-width: 851px)').matches){
+    const card=document.createElement('canvas');card.width=160;card.height=120;
+    render(false,false);card.getContext('2d').drawImage(canvas,0,0,160,120);render();
+    card.className='gift-card';gift.append(card);
+  }
+  const x=source.left+source.width/2,y=source.top+source.height/2;
+  gift.style.left=x+'px';gift.style.top=y+'px';document.body.append(gift);
+  const dx=dest.left+dest.width/2-x,dy=dest.top+dest.height/2-y;
+  const animation=gift.animate([
+    {transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:0},
+    {transform:'translate(-50%,-50%) scale(1.08)',opacity:1,offset:.35},
+    {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.25)`,opacity:0,offset:1}
+  ],{duration:950,easing:'ease-in-out'});
+  animation.finished.then(()=>gift.remove(),()=>gift.remove());
 }
 $('#exportBtn').onclick=()=>{
   const menu=$('#exportMenu');menu.hidden=!menu.hidden;$('#exportBtn').setAttribute('aria-expanded',String(!menu.hidden));

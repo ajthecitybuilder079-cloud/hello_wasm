@@ -179,6 +179,12 @@ impl Editor {
         if let Some(v)=self.current_mut(){v.color=rgb;}
         self.color_change_count=self.color_change_count.saturating_add(1); true
     }
+    // The first template item is the locked, full-canvas background.
+    pub fn set_background(&mut self, rgb:u32) -> bool {
+        if rgb>0xFFFFFF || !self.alive[0] || !self.items[0].locked || self.items[0].color==rgb {return false}
+        self.commit_snapshot();self.items[0].color=rgb;
+        self.color_change_count=self.color_change_count.saturating_add(1);true
+    }
     pub fn image_id(&self, i:u32) -> u32 { self.get(i).map_or(0,|v|v.image) }
     // Called only while switching templates. Finish saves the new reset target.
     pub fn begin_template(&mut self) {

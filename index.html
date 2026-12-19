@@ -7,6 +7,13 @@
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<script>
+try {
+  if (sessionStorage.getItem('studioOpened')) document.documentElement.classList.add('studio-opened');
+  else sessionStorage.setItem('studioOpened', '1');
+} catch {}
+</script>
+<div id="studioDoors" class="studio-doors" aria-hidden="true"><div class="door-left"></div><div class="door-right"></div></div>
 <header class="topbar">
   <div><span class="eyebrow">CHRISTMAS STUDIO</span><h1>聖誕賀卡工作室</h1></div>
   <button id="resetBtn" class="reset-btn" title="恢復模板（Alt + R）" aria-label="恢復模板（Alt + R）">⟲</button>
@@ -28,7 +35,14 @@
 </header>
 <main class="workspace">
   <section class="canvas-area" aria-label="賀卡畫布">
-    <div class="canvas-wrap"><canvas id="canvas" width="800" height="600" aria-label="聖誕賀卡畫布" tabindex="0"></canvas><input id="canvasText" maxlength="120" aria-label="編輯畫布文字" hidden></div>
+    <div class="canvas-wrap">
+      <canvas id="canvas" width="800" height="600" aria-label="聖誕賀卡畫布" tabindex="0"></canvas>
+      <input id="canvasText" maxlength="120" aria-label="編輯畫布文字" hidden>
+      <details class="background-control">
+        <summary>背景色</summary>
+        <div><input id="bgPicker" type="color" aria-label="背景選色"><input id="bgHex" type="text" maxlength="7" aria-label="背景 HEX"></div>
+      </details>
+    </div>
     <div class="details"><span id="objectCount">物件：18 / 100</span></div>
     <span id="status" class="sr-only" aria-live="polite"></span>
     <div id="exportProgress" class="export-progress" hidden><progress max="30" value="0"></progress><span></span><button id="cancelGif">取消</button></div>

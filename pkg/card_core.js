@@ -226,6 +226,14 @@ export class Editor {
         return ret;
     }
     /**
+     * @param {number} rgb
+     * @returns {boolean}
+     */
+    set_background(rgb) {
+        const ret = wasm.editor_set_background(this.__wbg_ptr, rgb);
+        return ret !== 0;
+    }
+    /**
      * @param {number} index
      * @returns {boolean}
      */
