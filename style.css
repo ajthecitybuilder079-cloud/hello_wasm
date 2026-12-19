@@ -78,3 +78,27 @@ input[type=range] { width:95px; accent-color:var(--gold); }
 .component-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:8px; }
 .component canvas,.component img { display:block; width:48px; height:42px; object-fit:contain; margin:0 auto 5px; background:transparent; }
 @media(max-width:850px) { .component-grid { grid-template-columns:repeat(auto-fill,minmax(90px,1fr)); } }
+
+/* Keep controls visible while the component categories scroll independently. */
+.library {
+  position:sticky;
+  top:12px;
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100vh - 24px);
+  max-height:calc(100dvh - 24px);
+}
+.library > :not(.component-list) { flex-shrink:0; }
+.component-list {
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  overscroll-behavior-y:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#82703e transparent;
+  padding:4px 4px 4px 0;
+}
+.component-list:focus-visible { outline:2px solid var(--gold); outline-offset:2px; }
+@media(max-width:850px) {
+  .library { position:static; max-height:65vh; max-height:65dvh; }
+}
