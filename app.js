@@ -30,7 +30,7 @@ function loadTemplate(index){
   $('#templateBtn').textContent='模板 · '+t.name;
   buildLibrary();render();
 }
-let drag=null, resize=null, editing=-1, cancelEdit=false;
+let drag=null, resize=null, rotationDrag=null, editing=-1, cancelEdit=false;
 let snow=false, frame=0, lastTime, wind=0, gravity=32, particleScale=1;
 const textInput = $('#canvasText');
 const images=new Map();let nextImageId=1, previewColor=null;
@@ -43,7 +43,8 @@ function element(i) {
   return {...shape, kind, x:resize?.i===i?resize.x:editor.x(i)+(drag?.i===i?drag.dx:0),
     y:resize?.i===i?resize.y:editor.y(i)+(drag?.i===i?drag.dy:0), color:(i===0&&bgPreview)||shape.fixed||(previewColor?.i===i?previewColor.hex:rgbHex(editor.color(i))),
     text:shape.type==='text'?(editing===i?textInput.value:editor.text(i)):'',
-    scale:(resize?.i===i?resize.scale:editor.scale(i))/100};
+    scale:(resize?.i===i?resize.scale:editor.scale(i))/100,
+    rotation:rotationDrag?.i===i?rotationDrag.angle:editor.rotation(i)};
 }
 function baseBounds(e) {
   if(e.type==='text'){ctx.save();ctx.font=`bold ${e.size}px Georgia, 'Times New Roman', serif`;const w=ctx.measureText(e.text).width;ctx.restore();return{x:e.x-w/2-5,y:e.y-e.size-5,w:w+10,h:e.size+12};}
@@ -53,9 +54,21 @@ function baseBounds(e) {
 }
 function bounds(e){const b=baseBounds(e),s=e.scale;return{x:e.x+(b.x-e.x)*s,y:e.y+(b.y-e.y)*s,w:b.w*s,h:b.h*s};}
 function corners(b){return [[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]];}
+function center(b){return [b.x+b.w/2,b.y+b.h/2];}
+function turn(x,y,cx,cy,degrees){
+  const a=degrees*Math.PI/180,dx=x-cx,dy=y-cy;
+  return [cx+dx*Math.cos(a)-dy*Math.sin(a),cy+dx*Math.sin(a)+dy*Math.cos(a)];
+}
+function handles(e){
+  const b=bounds(e),[cx,cy]=center(b),angle=e.rotation||0;
+  return {b,cx,cy,pts:corners(b).map(([x,y])=>turn(x,y,cx,cy,angle)),
+    top:turn(cx,b.y,cx,cy,angle),knob:turn(cx,b.y-28,cx,cy,angle)};
+}
 function draw(e, target=ctx) {
   const ctx=target;
-  ctx.save();ctx.translate(e.x,e.y);ctx.scale(e.scale,e.scale);ctx.translate(-e.x,-e.y);
+  ctx.save();
+  if(e.rotation){const [cx,cy]=center(bounds(e));ctx.translate(cx,cy);ctx.rotate(e.rotation*Math.PI/180);ctx.translate(-cx,-cy);}
+  ctx.translate(e.x,e.y);ctx.scale(e.scale,e.scale);ctx.translate(-e.x,-e.y);
   ctx.fillStyle=e.color;ctx.strokeStyle=e.color;
   if(e.type==='rect'){if(e.stroke){ctx.lineWidth=e.lineWidth;ctx.strokeRect(e.x,e.y,e.w,e.h);}else ctx.fillRect(e.x,e.y,e.w,e.h);}
   else if(e.type==='triangle'){ctx.beginPath();ctx.moveTo(e.x,e.y);ctx.lineTo(e.x+e.w,e.y+e.h);ctx.lineTo(e.x-e.w,e.y+e.h);ctx.closePath();ctx.fill();}
@@ -84,8 +97,11 @@ function render(selection=true, particles=true){
   if(particles)drawParticles();
   const s=editor.selected();
   if(selection&&s>=0&&editor.exists(s)){
-    const b=bounds(element(s));ctx.save();ctx.strokeStyle='#e7bd65';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.setLineDash([]);
-    ctx.fillStyle='#fff4d6';for(const [x,y] of corners(b)){ctx.fillRect(x-4,y-4,8,8);ctx.strokeRect(x-4,y-4,8,8);}ctx.restore();
+    const h=handles(element(s));ctx.save();ctx.strokeStyle='#e7bd65';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+    ctx.beginPath();for(const [n,j] of [0,1,3,2].entries()){const [x,y]=h.pts[j];n?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.closePath();ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#fff4d6';for(const [x,y] of h.pts){ctx.fillRect(x-4,y-4,8,8);ctx.strokeRect(x-4,y-4,8,8);}
+    ctx.beginPath();ctx.moveTo(...h.top);ctx.lineTo(...h.knob);ctx.stroke();
+    ctx.beginPath();ctx.arc(...h.knob,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
   }
   const [u,r]=editor.stats();
   $('#undoBtn').disabled=!u;$('#redoBtn').disabled=!r;
@@ -110,7 +126,7 @@ bgHex.oninput=()=>previewBackground(bgHex.value);
 bgHex.onchange=()=>commitBackground(bgHex.value);
 bgHex.onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();bgHex.blur();}};
 function point(ev){const r=canvas.getBoundingClientRect();return{x:(ev.clientX-r.left)*800/r.width,y:(ev.clientY-r.top)*600/r.height};}
-function hit(x,y){for(let i=99;i>=0;i--){if(!editor.exists(i)||editor.locked(i))continue;const b=bounds(element(i));if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h)return i;}return -1;}
+function hit(x,y){for(let i=99;i>=0;i--){if(!editor.exists(i)||editor.locked(i))continue;const e=element(i),b=bounds(e),[cx,cy]=center(b),[lx,ly]=turn(x,y,cx,cy,-e.rotation);if(lx>=b.x&&lx<=b.x+b.w&&ly>=b.y&&ly<=b.y+b.h)return i;}return -1;}
 function beginText(i){
   textInput.value=editor.text(i);editing=i;cancelEdit=false;const e=element(i),b=bounds(e);
   textInput.hidden=false;
@@ -132,7 +148,13 @@ canvas.addEventListener('pointerdown',ev=>{
   canvas.focus();const p=point(ev),s=editor.selected();
   if(s>=0&&editor.exists(s)){
     const e=element(s),r=canvas.getBoundingClientRect(),tol=12*800/r.width;
-    const pts=corners(bounds(e)),corner=pts.findIndex(([x,y])=>Math.hypot(p.x-x,p.y-y)<tol);
+    const h=handles(e);
+    if(Math.hypot(p.x-h.knob[0],p.y-h.knob[1])<tol){
+      rotationDrag={i:s,cx:h.cx,cy:h.cy,start:e.rotation,angle:e.rotation,
+        initial:Math.atan2(p.y-h.cy,p.x-h.cx)};
+      canvas.setPointerCapture(ev.pointerId);return;
+    }
+    const pts=h.pts,corner=pts.findIndex(([x,y])=>Math.hypot(p.x-x,p.y-y)<tol);
     if(corner>=0){
       const [ox,oy]=pts[3-corner];
       resize={i:s,scale:editor.scale(s),start:editor.scale(s),x:e.x,y:e.y,anchorX:e.x,anchorY:e.y,ox,oy,dist:Math.max(1,Math.hypot(p.x-ox,p.y-oy))};
@@ -145,7 +167,10 @@ canvas.addEventListener('pointerdown',ev=>{
 });
 canvas.addEventListener('pointermove',ev=>{
   const p=point(ev);
-  if(resize){
+  if(rotationDrag){
+    const r=rotationDrag,delta=(Math.atan2(p.y-r.cy,p.x-r.cx)-r.initial)*180/Math.PI;
+    const angle=r.start+delta;r.angle=Math.round(ev.shiftKey?Math.round(angle/15)*15:angle);render();
+  } else if(resize){
     resize.scale=Math.round(Math.max(25,Math.min(300,resize.start*Math.hypot(p.x-resize.ox,p.y-resize.oy)/resize.dist)));
     const factor=resize.scale/resize.start;
     resize.x=resize.ox+(resize.anchorX-resize.ox)*factor;resize.y=resize.oy+(resize.anchorY-resize.oy)*factor;render();
@@ -153,6 +178,7 @@ canvas.addEventListener('pointermove',ev=>{
   else if(drag){drag.dx=p.x-drag.x;drag.dy=p.y-drag.y;render();}
 });
 function finishPointer(ev){
+  if(rotationDrag){const r=rotationDrag;rotationDrag=null;editor.select(r.i);editor.rotate_selected(r.angle);render();return;}
   if(resize){editor.select(resize.i);editor.transform_selected(Math.round(resize.x),Math.round(resize.y),resize.scale);resize=null;render();return;}
   if(!drag)return;
   const p=point(ev),d=drag;drag=null;
@@ -163,7 +189,7 @@ function finishPointer(ev){
   render();
 }
 canvas.addEventListener('pointerup',finishPointer);
-canvas.addEventListener('pointercancel',()=>{drag=null;resize=null;render();});
+canvas.addEventListener('pointercancel',()=>{drag=null;resize=null;rotationDrag=null;render();});
 function add(kind,x=400,y=280){
   const c=components[kind];if(!c)return;
   const result=editor.add_design(kind,Math.round(x),Math.round(y),c[1],kind===19||kind>=14&&kind<=17?'MERRY XMAS':'');

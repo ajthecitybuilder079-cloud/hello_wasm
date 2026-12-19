@@ -205,6 +205,22 @@ export class Editor {
         wasm.editor_reset(this.__wbg_ptr);
     }
     /**
+     * @param {number} degrees
+     * @returns {boolean}
+     */
+    rotate_selected(degrees) {
+        const ret = wasm.editor_rotate_selected(this.__wbg_ptr, degrees);
+        return ret !== 0;
+    }
+    /**
+     * @param {number} i
+     * @returns {number}
+     */
+    rotation(i) {
+        const ret = wasm.editor_rotation(this.__wbg_ptr, i);
+        return ret;
+    }
+    /**
      * @param {number} i
      * @returns {number}
      */

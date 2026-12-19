@@ -35,11 +35,12 @@ const TEMPLATE: [Item; TEMPLATE_N] = [
 ];
 
 #[derive(Clone, PartialEq, Eq)]
-struct CardStateSnapshot { items: [Item; N], alive: [bool; N], texts: [String; N], scales: [u16; N], count: u8, selected: i16 }
+struct CardStateSnapshot { items: [Item; N], alive: [bool; N], texts: [String; N], scales: [u16; N], rotations: [i16; N], count: u8, selected: i16 }
 
 #[wasm_bindgen]
 pub struct Editor {
     items: [Item; N], alive: [bool; N], texts: [String; N], scales: [u16; N], count: u8, selected: i16,
+    rotations: [i16; N], clip_rotation: i16,
     baseline: Option<CardStateSnapshot>,
     clip: Option<Item>, clip_text: Option<String>, clip_scale: u16,
     undo_stack: Vec<CardStateSnapshot>, redo_stack: Vec<CardStateSnapshot>,
@@ -56,7 +57,7 @@ impl Editor {
          let mut texts: [String;N]=std::array::from_fn(|_|String::new());
          texts[14]="MERRY".into(); texts[15]="XMAS".into();
          texts[16]="願你有溫暖的冬天".into(); texts[17]="SEASON’S GREETINGS".into();
-         Editor { items, alive, texts, scales:[100;N], count:TEMPLATE_N as u8, selected:-1, baseline:None, clip:None, clip_text:None, clip_scale:100,
+         Editor { items, alive, texts, scales:[100;N], rotations:[0;N], clip_rotation:0, count:TEMPLATE_N as u8, selected:-1, baseline:None, clip:None, clip_text:None, clip_scale:100,
             undo_stack:Vec::new(), redo_stack:Vec::new(), edit_count:0, color_change_count:0, delete_count:0,
             particles:Vec::new(), particle_rng:1, particle_scale:1.0 }
         }
@@ -70,6 +71,14 @@ impl Editor {
     pub fn kind(&self, i:u32) -> u32 { self.get(i).map_or(0, |v|v.kind as u32) }
     pub fn text(&self, i:u32) -> String { self.texts.get(i as usize).cloned().unwrap_or_default() }
     pub fn scale(&self, i:u32) -> u32 { self.scales.get(i as usize).copied().unwrap_or(100) as u32 }
+    pub fn rotation(&self, i:u32) -> i32 { self.rotations.get(i as usize).copied().unwrap_or(0) as i32 }
+    pub fn rotate_selected(&mut self, degrees:i32) -> bool {
+        if self.selected<0 {return false}
+        let i=self.selected as usize;
+        let angle=((degrees.rem_euclid(360)+180)%360-180) as i16;
+        if self.rotations[i]==angle{return false}
+        self.commit_snapshot();self.rotations[i]=angle;true
+    }
     pub fn set_scale(&mut self, scale:u32) -> bool {
         let i=self.selected; if i<0{return false} let i=i as usize;
         let scale=scale.clamp(25,300) as u16; if self.scales[i]==scale{return false}
@@ -188,6 +197,7 @@ impl Editor {
     pub fn image_id(&self, i:u32) -> u32 { self.get(i).map_or(0,|v|v.image) }
     // Called only while switching templates. Finish saves the new reset target.
     pub fn begin_template(&mut self) {
+        self.rotations=[0;N];
         self.items=[TEMPLATE[0];N];self.alive=[false;N];self.scales=[100;N];
         self.texts=std::array::from_fn(|_|String::new());self.count=0;self.selected=-1;
         self.undo_stack.clear();self.redo_stack.clear();self.clip=None;self.clip_text=None;
@@ -203,7 +213,7 @@ impl Editor {
         if self.count as usize>=N{return -1}
         if kind==0 || kind>64 || color>0xFFFFFF{return -2}
         let Some(i)=self.alive.iter().position(|a|!*a) else{return -1};
-        self.commit_snapshot();
+        self.commit_snapshot();self.rotations[i]=0;
         self.items[i]=Item{x:x.clamp(-2000,2000) as i16,y:y.clamp(-2000,2000) as i16,color,locked:false,kind:kind as u8,image:0};
         self.alive[i]=true;self.scales[i]=100;self.texts[i]=text;self.count+=1;self.selected=i as i16;i as i32
     }
@@ -213,6 +223,7 @@ impl Editor {
         let Some(slot)=self.alive.iter().position(|a|!*a) else{return -1};
         self.commit_snapshot();
         self.items[slot]=Item{x:x.clamp(-2000,2000) as i16,y:y.clamp(-2000,2000) as i16,color:0xFFFFFF,locked:false,kind:18,image:id};
+        self.rotations[slot]=0;
         self.alive[slot]=true;self.scales[slot]=100;self.texts[slot].clear();
         self.count+=1;self.selected=slot as i16;slot as i32
     }
@@ -227,7 +238,7 @@ impl Editor {
     pub fn copy(&mut self) -> bool {
         let Some(v)=self.current() else{return false};
         let i=self.selected as usize;
-        self.clip=Some(v); self.clip_text=Some(self.texts[i].clone()); self.clip_scale=self.scales[i]; true
+        self.clip=Some(v); self.clip_text=Some(self.texts[i].clone()); self.clip_scale=self.scales[i]; self.clip_rotation=self.rotations[i]; true
     }
     pub fn cut(&mut self) -> bool { if !self.copy(){return false} self.delete() }
     pub fn add_component(&mut self, kind:u32, x:i32, y:i32, text:String) -> i32 {
@@ -237,7 +248,7 @@ impl Editor {
         self.commit_snapshot();
         let mut item=TEMPLATE[kind as usize];
         item.x=x.clamp(-2000,2000) as i16; item.y=y.clamp(-2000,2000) as i16;
-        self.items[slot]=item; self.alive[slot]=true; self.scales[slot]=100; self.texts[slot]=if kind>=14 {text} else {String::new()};
+        self.items[slot]=item; self.alive[slot]=true; self.scales[slot]=100; self.rotations[slot]=0; self.texts[slot]=if kind>=14 {text} else {String::new()};
         self.count+=1; self.selected=slot as i16; slot as i32
     }
     pub fn set_selected_text(&mut self, text:String) -> bool {
@@ -250,14 +261,14 @@ impl Editor {
         if self.count as usize>=N {return false}
         // Save before inserting the pasted item.
         self.commit_snapshot();
-        v.x=v.x.saturating_add(18);v.y=v.y.saturating_add(18);self.items[i]=v;self.alive[i]=true;self.scales[i]=self.clip_scale;self.texts[i]=self.clip_text.clone().unwrap_or_default();self.selected=i as i16;self.count+=1;
+        v.x=v.x.saturating_add(18);v.y=v.y.saturating_add(18);self.items[i]=v;self.alive[i]=true;self.scales[i]=self.clip_scale;self.rotations[i]=self.clip_rotation;self.texts[i]=self.clip_text.clone().unwrap_or_default();self.selected=i as i16;self.count+=1;
         true
     }
     // Reset preserves statistics and commits one snapshot, so it can be undone.
     pub fn reset(&mut self) {
         if let Some(base)=self.baseline.clone() {
             let current=self.snapshot();
-            if current.items==base.items && current.alive==base.alive && current.texts==base.texts && current.scales==base.scales && current.count==base.count {return}
+            if current.items==base.items && current.alive==base.alive && current.texts==base.texts && current.scales==base.scales && current.rotations==base.rotations && current.count==base.count {return}
             self.commit_snapshot();self.restore(base);self.clip=None;self.clip_text=None;return
         }
         let is_template = self.items[..TEMPLATE_N] == TEMPLATE && self.scales[..TEMPLATE_N].iter().all(|v|*v==100) && self.alive[..TEMPLATE_N] == [true;TEMPLATE_N] && self.alive[TEMPLATE_N..].iter().all(|v|!*v) && self.count == TEMPLATE_N as u8 && self.selected == -1 && self.texts[14]=="MERRY" && self.texts[15]=="XMAS" && self.texts[16]=="願你有溫暖的冬天" && self.texts[17]=="SEASON’S GREETINGS";
@@ -266,7 +277,7 @@ impl Editor {
         // Keep counters and store the pre-reset state, allowing reset to be undone.
         self.commit_snapshot();
         self.items=[TEMPLATE[0];N];self.items[..TEMPLATE_N].copy_from_slice(&TEMPLATE);
-        self.alive=[false;N];self.alive[..TEMPLATE_N].fill(true);self.scales=[100;N];
+        self.alive=[false;N];self.alive[..TEMPLATE_N].fill(true);self.scales=[100;N];self.rotations=[0;N];
         self.texts=std::array::from_fn(|_|String::new());
         self.texts[14]="MERRY".into();self.texts[15]="XMAS".into();self.texts[16]="願你有溫暖的冬天".into();self.texts[17]="SEASON’S GREETINGS".into();
         self.count=TEMPLATE_N as u8;self.selected=-1;
@@ -332,8 +343,8 @@ impl Editor {
         self.particle_rng=self.particle_rng.wrapping_mul(1664525).wrapping_add(1013904223);
         (self.particle_rng as f64 / 4_294_967_296.0) as f32
     }
-    fn snapshot(&self)->CardStateSnapshot { CardStateSnapshot{items:self.items,alive:self.alive,texts:self.texts.clone(),scales:self.scales,count:self.count,selected:self.selected} }
-    fn restore(&mut self,s:CardStateSnapshot) { self.items=s.items;self.alive=s.alive;self.texts=s.texts;self.scales=s.scales;self.count=s.count;self.selected=s.selected; }
+    fn snapshot(&self)->CardStateSnapshot { CardStateSnapshot{items:self.items,alive:self.alive,texts:self.texts.clone(),scales:self.scales,rotations:self.rotations,count:self.count,selected:self.selected} }
+    fn restore(&mut self,s:CardStateSnapshot) { self.items=s.items;self.alive=s.alive;self.texts=s.texts;self.scales=s.scales;self.rotations=s.rotations;self.count=s.count;self.selected=s.selected; }
     fn get(&self,i:u32)->Option<&Item>{if i<N as u32 && self.alive[i as usize]{Some(&self.items[i as usize])}else{None}}
     fn current(&self)->Option<Item>{if self.selected>=0 && self.alive[self.selected as usize]{Some(self.items[self.selected as usize])}else{None}}
     fn current_mut(&mut self)->Option<&mut Item>{if self.selected>=0{Some(&mut self.items[self.selected as usize])}else{None}}
