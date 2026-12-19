@@ -2,14 +2,13 @@ import {cardSvg,bindCard,stageCss} from './card.js';
 
 const $=s=>document.querySelector(s);
 const choices=[
-  ['scratch','刮刮卡',()=>import('./templates/scratch.js')],
-  ['capsule','聖誕轉蛋',()=>import('./templates/capsule.js')],
+  ['capsule','聖誕扭蛋',()=>import('./templates/capsule.js')],
   ['gift','禮物開箱',()=>import('./templates/gift.js')],
   ['envelope','聖誕信封',()=>import('./templates/envelope.js')],
   ['tree','點亮聖誕樹',()=>import('./templates/tree.js')]
 ];
 const style=document.createElement('style');style.textContent=stageCss;document.head.append(style);
-let kind='scratch',template=null,serial=0,reveal=()=>{};
+let kind='capsule',template=null,serial=0,reveal=()=>{};
 function data(){return {recipient:$('#recipient').value,message:$('#message').value,sender:$('#sender').value,color:$('#webColor').value};}
 function render(){
   if(!template)return;
@@ -49,4 +48,4 @@ $('#saveJpg').onclick=async()=>{
   }catch(error){$('#webStatus').textContent='JPG 匯出失敗';console.error(error);}
   finally{button.disabled=false;}
 };
-select(choices[0]);
+select(choices[0]).then(()=>window.openStudioDoors?.());

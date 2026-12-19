@@ -408,3 +408,4 @@ document.addEventListener('keydown',ev=>{
   if(d&&editor.selected()>=0){ev.preventDefault();const n=ev.shiftKey?10:1;editor.move_by(d[0]*n,d[1]*n);render();}
 });
 loadTemplate(0);
+window.openStudioDoors?.();

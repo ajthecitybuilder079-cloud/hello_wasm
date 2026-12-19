@@ -1,0 +1,14 @@
+.entry-doors { display:none; }
+.entry-closed .entry-doors {
+  --door-a:#174536; --door-b:#245c45;
+  position:fixed; inset:0; z-index:100; display:flex; pointer-events:none; overflow:hidden;
+}
+.entry-web .entry-doors { --door-a:#57242e; --door-b:#70313a; }
+.entry-doors > div {
+  width:50%; height:100%; border:4px solid #b99451;
+  background:repeating-linear-gradient(90deg,var(--door-a) 0 32px,var(--door-b) 33px 36px);
+}
+.entry-doors .door-left,.entry-doors .door-right { animation:none; }
+.entry-opening .entry-doors .door-left { animation:doorLeft 1s ease-in-out both; }
+.entry-opening .entry-doors .door-right { animation:doorRight 1s ease-in-out both; }
+@media(prefers-reduced-motion:reduce) { .entry-doors { display:none !important; } }

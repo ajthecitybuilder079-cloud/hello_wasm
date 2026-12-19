@@ -22,19 +22,9 @@ export const stageCss=`.stage,.web-stage{position:relative;aspect-ratio:4/3;max-
 
 // Kept self-contained so the same interaction runs in the downloaded HTML.
 export function bindCard(stage,kind,onReveal=()=>{}){
-  let layer=null,down=false;
   stage.dataset.kind=kind;
-  function reveal(){stage.classList.add('revealed');layer?.remove();layer=null;onReveal();}
-  if(kind==='scratch'){
-    layer=document.createElement('canvas');layer.width=800;layer.height=600;stage.append(layer);
-    const g=layer.getContext('2d');g.fillStyle='#82928d';g.fillRect(0,0,800,600);
-    g.fillStyle='#fff4d6';g.font='bold 32px Georgia,serif';g.textAlign='center';g.fillText('SCRATCH TO REVEAL',400,310);
-    function scratch(ev){if(!down||!layer)return;const r=layer.getBoundingClientRect();g.globalCompositeOperation='destination-out';g.beginPath();g.arc((ev.clientX-r.left)*800/r.width,(ev.clientY-r.top)*600/r.height,36,0,Math.PI*2);g.fill();}
-    layer.onpointerdown=ev=>{down=true;layer.setPointerCapture(ev.pointerId);scratch(ev);};
-    layer.onpointermove=scratch;layer.onpointerup=layer.onpointercancel=()=>{down=false;};
-  } else {
-    stage.querySelector('.cover')?.addEventListener('click',reveal);
-    stage.querySelector('.trigger')?.addEventListener('click',reveal);
-  }
+  function reveal(){stage.classList.add('revealed');onReveal();}
+  stage.querySelector('.cover')?.addEventListener('click',reveal);
+  stage.querySelector('.trigger')?.addEventListener('click',reveal);
   return reveal;
 }

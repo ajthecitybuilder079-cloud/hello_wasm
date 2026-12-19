@@ -8,5 +8,23 @@
 .mode-card strong { font: bold 1.5rem Georgia,serif; color:var(--gold); }
 .mode-icon { font-size:2.5rem; color:var(--gold); }
 .home-link { display:block; width:fit-content; color:var(--gold); font-size:.8rem; margin-bottom:4px; }
-.studio-doors > div { background:repeating-linear-gradient(90deg,#57242e 0 32px,#70313a 33px 36px); }
+.home { position:relative; overflow-x:hidden; background:radial-gradient(ellipse at 50% 10%,#315d49,#09251f 75%); }
+.home-content { position:relative; padding-top:30px; }
+.home-lights { position:absolute; top:0; left:0; width:100%; display:flex; justify-content:space-around; border-top:2px solid #967b46; pointer-events:none; }
+.home-lights i { width:clamp(8px,1.5vw,15px); height:clamp(12px,2vw,20px); border-radius:45% 45% 60% 60%; background:#f2d78a; box-shadow:0 0 9px #e7bd6580; }
+.home-lights i:nth-child(3n+1) { background:#c94b4b; box-shadow:0 0 9px #c94b4b80; }
+.home-lights i:nth-child(3n+2) { background:#70b58b; box-shadow:0 0 9px #70b58b80; }
+.sleigh-scene { display:block; width:min(440px,85%); height:auto; margin:0 auto 10px; overflow:visible; }
+.santa-sleigh { transform-origin:50% 65%; transition:transform .25s ease; }
+.studio-doors > div { background:repeating-linear-gradient(90deg,#174536 0 32px,#245c45 33px 36px); }
+@media(hover:hover) and (pointer:fine) {
+  .santa-sleigh:hover { transform:scale(1.12); }
+  .home-lights i { animation:twinkle 3s ease-in-out infinite alternate; }
+  .home-lights i:nth-child(2n) { animation-delay:1.5s; }
+}
+@keyframes twinkle { from { opacity:.65; } to { opacity:1; } }
+@media(prefers-reduced-motion:reduce) {
+  .santa-sleigh,.mode-card { transition:none; }
+  .home-lights i { animation:none; }
+}
 @media(max-width:480px) { .mode-cards { grid-template-columns:1fr; } }
