@@ -9,19 +9,30 @@
 <body>
 <header class="topbar">
   <div><span class="eyebrow">CHRISTMAS STUDIO</span><h1>聖誕賀卡工作室</h1></div>
+  <button id="resetBtn" class="reset-btn" title="恢復模板（Alt + R）" aria-label="恢復模板（Alt + R）">⟲</button>
   <nav class="top-actions" aria-label="歷史與匯出">
+    <div class="template-wrap">
+      <button id="templateBtn" aria-expanded="false" aria-controls="templatePanel">模板</button>
+      <div id="templatePanel" class="template-panel" hidden><strong>切換聖誕模板</strong><div id="templateChoices"></div></div>
+    </div>
     <button id="undoBtn" title="復原 Ctrl/Cmd + Z" aria-label="復原">↶</button>
     <button id="redoBtn" title="重做 Ctrl/Cmd + Shift + Z" aria-label="重做">↷</button>
-    <div class="export-wrap"><button id="exportBtn">匯出 JPG</button><span id="greeting" role="status">🎄 聖誕快樂!!</span></div>
+    <div class="export-wrap">
+      <button id="exportBtn" aria-expanded="false" aria-controls="exportMenu">匯出 ▾</button>
+      <div id="exportMenu" class="export-menu" hidden>
+        <button id="jpgBtn">JPG 圖片</button><button id="gifBtn">GIF 動畫</button>
+      </div>
+      <span id="greeting" role="status">🎄 聖誕快樂!!</span>
+    </div>
   </nav>
 </header>
 <main class="workspace">
   <section class="canvas-area" aria-label="賀卡畫布">
     <div class="canvas-wrap"><canvas id="canvas" width="800" height="600" aria-label="聖誕賀卡畫布" tabindex="0"></canvas><input id="canvasText" maxlength="120" aria-label="編輯畫布文字" hidden></div>
-    <div class="details"><span id="objectCount">物件：18 / 100</span><span id="status" aria-live="polite">已載入模板</span></div>
-    <p id="stats"></p>
-    <div class="palette-row"><span>選取物件顏色</span><span id="palette"></span></div>
-    <p class="hint">點擊文字即可編輯 · 拖曳移動 · 拖曳選取框角落縮放<br>Ctrl/Cmd + Z 復原，Shift + Z 重做，X/C/V 剪下／複製／貼上，Delete 刪除，方向鍵微調，Alt + R 還原模板。</p>
+    <div class="details"><span id="objectCount">物件：18 / 100</span></div>
+    <span id="status" class="sr-only" aria-live="polite"></span>
+    <div id="exportProgress" class="export-progress" hidden><progress max="30" value="0"></progress><span></span><button id="cancelGif">取消</button></div>
+    <div class="palette-row"><span>選取物件顏色</span><span id="palette"></span><span id="customColors"></span></div>
   </section>
   <aside class="library" aria-label="元件庫">
     <h2>🎁 元件庫</h2>
@@ -32,6 +43,8 @@
       <label>重力 <input id="gravity" type="range" min="0" max="100" value="32" step="2"><output id="gravityValue">32</output></label>
       <label>粒徑 <input id="particleSize" type="range" min="0.5" max="1.5" value="1" step="0.1"><output id="particleSizeValue">1.0×</output></label>
     </section>
+    <button id="uploadBtn" class="upload-card"><span>▧</span> 上傳圖片 <span class="plus">+</span></button>
+    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
     <div id="componentList" class="component-list"></div>
   </aside>
 </main>

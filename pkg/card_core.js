@@ -28,6 +28,37 @@ export class Editor {
         return ret;
     }
     /**
+     * @param {number} kind
+     * @param {number} x
+     * @param {number} y
+     * @param {number} color
+     * @param {string} text
+     * @returns {number}
+     */
+    add_design(kind, x, y, color, text) {
+        const val2 = +kind;
+        const val3 = +x;
+        const val4 = +y;
+        const val5 = +color;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.editor_add_design(this.__wbg_ptr, val2, val3, val4, val5, ptr0, len0);
+        return ret;
+    }
+    /**
+     * @param {number} id
+     * @param {number} x
+     * @param {number} y
+     * @returns {number}
+     */
+    add_image(id, x, y) {
+        const ret = wasm.editor_add_image(this.__wbg_ptr, id, x, y);
+        return ret;
+    }
+    begin_template() {
+        wasm.editor_begin_template(this.__wbg_ptr);
+    }
+    /**
      * @param {number} i
      * @returns {number}
      */
@@ -81,6 +112,17 @@ export class Editor {
     exists(i) {
         const ret = wasm.editor_exists(this.__wbg_ptr, i);
         return ret !== 0;
+    }
+    finish_template() {
+        wasm.editor_finish_template(this.__wbg_ptr);
+    }
+    /**
+     * @param {number} i
+     * @returns {number}
+     */
+    image_id(i) {
+        const ret = wasm.editor_image_id(this.__wbg_ptr, i);
+        return ret >>> 0;
     }
     /**
      * @param {number} count
@@ -198,6 +240,14 @@ export class Editor {
         wasm.editor_set_particle_scale(this.__wbg_ptr, scale);
     }
     /**
+     * @param {number} rgb
+     * @returns {boolean}
+     */
+    set_rgb(rgb) {
+        const ret = wasm.editor_set_rgb(this.__wbg_ptr, rgb);
+        return ret !== 0;
+    }
+    /**
      * @param {number} scale
      * @returns {boolean}
      */
@@ -240,6 +290,28 @@ export class Editor {
      */
     step_particles(dt, wind_x, gravity_y, width, height) {
         wasm.editor_step_particles(this.__wbg_ptr, dt, wind_x, gravity_y, width, height);
+    }
+    /**
+     * @param {number} kind
+     * @param {number} x
+     * @param {number} y
+     * @param {number} color
+     * @param {number} scale
+     * @param {string} text
+     * @param {boolean} locked
+     * @returns {boolean}
+     */
+    template_item(kind, x, y, color, scale, text, locked) {
+        const val2 = +kind;
+        const val3 = +x;
+        const val4 = +y;
+        const val5 = +color;
+        const val6 = +scale;
+        const val7 = +locked;
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.editor_template_item(this.__wbg_ptr, val2, val3, val4, val5, val6, ptr0, len0, val7);
+        return ret !== 0;
     }
     /**
      * @param {number} i
@@ -296,11 +368,87 @@ export class Editor {
     }
 }
 if (Symbol.dispose) Editor.prototype[Symbol.dispose] = Editor.prototype.free;
+
+export class GifEncoder {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        GifEncoderFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_gifencoder_free(ptr, 0);
+    }
+    /**
+     * @param {Uint8Array | number[]} rgba
+     * @param {number} delay_cs
+     */
+    add_frame(rgba, delay_cs) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            const val2 = +delay_cs;
+            const ptr0 = passArray8ToWasm0(rgba, wasm.__wbindgen_export);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.gifencoder_add_frame(retptr, this.__wbg_ptr, ptr0, len0, val2);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeFromExternrefTable0(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @returns {Uint8Array}
+     */
+    finish() {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            wasm.gifencoder_finish(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var v1 = getArrayU8FromWasm0(r0, r1).slice();
+            wasm.__wbindgen_export3(r0, r1 * 1, 1);
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * @param {number} width
+     * @param {number} height
+     */
+    constructor(width, height) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16) >>> 0;
+            wasm.gifencoder_new(retptr, width, height);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeFromExternrefTable0(r1);
+            }
+            this.__wbg_ptr = r0;
+            GifEncoderFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+}
+if (Symbol.dispose) GifEncoder.prototype[Symbol.dispose] = GifEncoder.prototype.free;
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,
         __wbg___wbindgen_throw_4c88d8bf264fd984: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
+        },
+        __wbindgen_generic_0000000000000001: function(arg0, arg1) {
+            // Cast intrinsic for `Ref(String) -> Externref`.
+            const ret = getStringFromWasm0(arg0, arg1);
+            return ret;
         },
         __wbindgen_init_externref_table: function() {
             const table = wasm.__wbindgen_externrefs;
@@ -320,6 +468,9 @@ function __wbg_get_imports() {
 const EditorFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_editor_free(ptr, 1));
+const GifEncoderFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_gifencoder_free(ptr, 1));
 
 function getArrayF32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
@@ -329,6 +480,11 @@ function getArrayF32FromWasm0(ptr, len) {
 function getArrayU32FromWasm0(ptr, len) {
     ptr = ptr >>> 0;
     return getUint32ArrayMemory0().subarray(ptr / 4, ptr / 4 + len);
+}
+
+function getArrayU8FromWasm0(ptr, len) {
+    ptr = ptr >>> 0;
+    return getUint8ArrayMemory0().subarray(ptr / 1, ptr / 1 + len);
 }
 
 let cachedDataViewMemory0 = null;
@@ -368,6 +524,13 @@ function getUint8ArrayMemory0() {
     return cachedUint8ArrayMemory0;
 }
 
+function passArray8ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 1, 1) >>> 0;
+    getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+
 function passStringToWasm0(arg, malloc, realloc) {
     if (realloc === undefined) {
         const buf = cachedTextEncoder.encode(arg);
@@ -403,6 +566,12 @@ function passStringToWasm0(arg, malloc, realloc) {
 
     WASM_VECTOR_LEN = offset;
     return ptr;
+}
+
+function takeFromExternrefTable0(idx) {
+    const value = wasm.__wbindgen_externrefs.get(idx);
+    wasm.__wbindgen_export4(idx);
+    return value;
 }
 
 let cachedTextDecoder = new TextDecoder('utf-8', { ignoreBOM: true });

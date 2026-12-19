@@ -10,5 +10,5 @@
  python -m http.server 8765
  http://localhost:8765/
  
-  python -m http.server 8766，
+  python -m http.server 8766
   http://localhost:8766/

@@ -1,5 +1,7 @@
 use wasm_bindgen::prelude::*;
 
+mod gif;
+
 // Compact flat records keep the JS/Wasm boundary small. Text and drawing details stay in JS.
 const N: usize = 100;
 const TEMPLATE_N: usize = 18;
@@ -9,27 +11,27 @@ const PARTICLE_STRIDE: usize = 5;
 const COLORS: [u32; 6] = [0xB83A3A, 0x245C45, 0xD6A94F, 0xFFF4D6, 0x30343B, 0x9CCFE0];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-struct Item { x: i16, y: i16, color: u8, locked: bool, kind: u8 }
+struct Item { x: i16, y: i16, color: u32, locked: bool, kind: u8, image: u32 }
 
 const TEMPLATE: [Item; TEMPLATE_N] = [
-    Item{x:0,y:0,color:0,locked:true,kind:0},
-    Item{x:24,y:24,color:2,locked:false,kind:1},
-    Item{x:84,y:76,color:3,locked:false,kind:2},
-    Item{x:190,y:130,color:1,locked:false,kind:3},
-    Item{x:165,y:235,color:1,locked:false,kind:4},
-    Item{x:140,y:345,color:1,locked:false,kind:5},
-    Item{x:272,y:492,color:0,locked:false,kind:6},
-    Item{x:300,y:126,color:2,locked:false,kind:7},
-    Item{x:226,y:280,color:0,locked:false,kind:8},
-    Item{x:352,y:330,color:2,locked:false,kind:9},
-    Item{x:258,y:405,color:5,locked:false,kind:10},
-    Item{x:386,y:427,color:0,locked:false,kind:11},
-    Item{x:500,y:398,color:0,locked:false,kind:12},
-    Item{x:590,y:440,color:5,locked:false,kind:13},
-    Item{x:520,y:204,color:3,locked:false,kind:14},
-    Item{x:520,y:260,color:2,locked:false,kind:15},
-    Item{x:520,y:305,color:3,locked:false,kind:16},
-    Item{x:400,y:555,color:2,locked:false,kind:17},
+    Item{image:0,x:0,y:0,color:0xB83A3A,locked:true,kind:0},
+    Item{image:0,x:24,y:24,color:0xD6A94F,locked:false,kind:1},
+    Item{image:0,x:84,y:76,color:0xFFF4D6,locked:false,kind:2},
+    Item{image:0,x:190,y:130,color:0x245C45,locked:false,kind:3},
+    Item{image:0,x:165,y:235,color:0x245C45,locked:false,kind:4},
+    Item{image:0,x:140,y:345,color:0x245C45,locked:false,kind:5},
+    Item{image:0,x:272,y:492,color:0x8D5638,locked:false,kind:6},
+    Item{image:0,x:300,y:126,color:0xD6A94F,locked:false,kind:7},
+    Item{image:0,x:226,y:280,color:0xB83A3A,locked:false,kind:8},
+    Item{image:0,x:352,y:330,color:0xD6A94F,locked:false,kind:9},
+    Item{image:0,x:258,y:405,color:0x9CCFE0,locked:false,kind:10},
+    Item{image:0,x:386,y:427,color:0xB83A3A,locked:false,kind:11},
+    Item{image:0,x:500,y:398,color:0xB83A3A,locked:false,kind:12},
+    Item{image:0,x:590,y:440,color:0x9CCFE0,locked:false,kind:13},
+    Item{image:0,x:520,y:204,color:0xFFF4D6,locked:false,kind:14},
+    Item{image:0,x:520,y:260,color:0xD6A94F,locked:false,kind:15},
+    Item{image:0,x:520,y:305,color:0xFFF4D6,locked:false,kind:16},
+    Item{image:0,x:400,y:555,color:0xD6A94F,locked:false,kind:17},
 ];
 
 #[derive(Clone, PartialEq, Eq)]
@@ -38,6 +40,7 @@ struct CardStateSnapshot { items: [Item; N], alive: [bool; N], texts: [String; N
 #[wasm_bindgen]
 pub struct Editor {
     items: [Item; N], alive: [bool; N], texts: [String; N], scales: [u16; N], count: u8, selected: i16,
+    baseline: Option<CardStateSnapshot>,
     clip: Option<Item>, clip_text: Option<String>, clip_scale: u16,
     undo_stack: Vec<CardStateSnapshot>, redo_stack: Vec<CardStateSnapshot>,
     edit_count: u32, color_change_count: u32, delete_count: u32,
@@ -53,7 +56,7 @@ impl Editor {
          let mut texts: [String;N]=std::array::from_fn(|_|String::new());
          texts[14]="MERRY".into(); texts[15]="XMAS".into();
          texts[16]="願你有溫暖的冬天".into(); texts[17]="SEASON’S GREETINGS".into();
-         Editor { items, alive, texts, scales:[100;N], count:TEMPLATE_N as u8, selected:-1, clip:None, clip_text:None, clip_scale:100,
+         Editor { items, alive, texts, scales:[100;N], count:TEMPLATE_N as u8, selected:-1, baseline:None, clip:None, clip_text:None, clip_scale:100,
             undo_stack:Vec::new(), redo_stack:Vec::new(), edit_count:0, color_change_count:0, delete_count:0,
             particles:Vec::new(), particle_rng:1, particle_scale:1.0 }
         }
@@ -62,8 +65,8 @@ impl Editor {
     pub fn selected(&self) -> i32 { self.selected as i32 }
     pub fn x(&self, i:u32) -> i32 { self.get(i).map_or(0, |v|v.x as i32) }
     pub fn y(&self, i:u32) -> i32 { self.get(i).map_or(0, |v|v.y as i32) }
-    pub fn color(&self, i:u32) -> u32 { self.get(i).map_or(0, |v| COLORS[v.color as usize]) }
-    pub fn color_index(&self, i:u32) -> u32 { self.get(i).map_or(0, |v|v.color as u32) }
+    pub fn color(&self, i:u32) -> u32 { self.get(i).map_or(0, |v| v.color) }
+    pub fn color_index(&self, i:u32) -> u32 { self.get(i).map_or(0, |v|COLORS.iter().position(|c|*c==v.color).map_or(u32::MAX,|n|n as u32)) }
     pub fn kind(&self, i:u32) -> u32 { self.get(i).map_or(0, |v|v.kind as u32) }
     pub fn text(&self, i:u32) -> String { self.texts.get(i as usize).cloned().unwrap_or_default() }
     pub fn scale(&self, i:u32) -> u32 { self.scales.get(i as usize).copied().unwrap_or(100) as u32 }
@@ -163,12 +166,49 @@ impl Editor {
     }
     pub fn set_color(&mut self, index:u32) -> bool {
         if index>=6 {return false}
-        if self.current().map_or(true, |v|v.color==index as u8) { return false }
+        if self.current().map_or(true, |v|v.color==COLORS[index as usize]) { return false }
         // Save before changing color; no history entry for a no-op color choice.
         self.commit_snapshot();
-        if let Some(v)=self.current_mut(){v.color=index as u8;}
+        if let Some(v)=self.current_mut(){v.color=COLORS[index as usize];}
         self.color_change_count=self.color_change_count.saturating_add(1);
         true
+    }
+    pub fn set_rgb(&mut self, rgb:u32) -> bool {
+        if rgb>0xFFFFFF || self.current().map_or(true,|v|v.color==rgb){return false}
+        self.commit_snapshot();
+        if let Some(v)=self.current_mut(){v.color=rgb;}
+        self.color_change_count=self.color_change_count.saturating_add(1); true
+    }
+    pub fn image_id(&self, i:u32) -> u32 { self.get(i).map_or(0,|v|v.image) }
+    // Called only while switching templates. Finish saves the new reset target.
+    pub fn begin_template(&mut self) {
+        self.items=[TEMPLATE[0];N];self.alive=[false;N];self.scales=[100;N];
+        self.texts=std::array::from_fn(|_|String::new());self.count=0;self.selected=-1;
+        self.undo_stack.clear();self.redo_stack.clear();self.clip=None;self.clip_text=None;
+    }
+    pub fn template_item(&mut self, kind:u32,x:i32,y:i32,color:u32,scale:u32,text:String,locked:bool)->bool {
+        if self.count as usize>=N || kind>64 || color>0xFFFFFF {return false}
+        let i=self.count as usize;
+        self.items[i]=Item{x:x.clamp(-2000,2000) as i16,y:y.clamp(-2000,2000) as i16,color,locked,kind:kind as u8,image:0};
+        self.alive[i]=true;self.scales[i]=scale.clamp(25,300) as u16;self.texts[i]=text;self.count+=1;true
+    }
+    pub fn finish_template(&mut self) { self.baseline=Some(self.snapshot()); }
+    pub fn add_design(&mut self,kind:u32,x:i32,y:i32,color:u32,text:String)->i32 {
+        if self.count as usize>=N{return -1}
+        if kind==0 || kind>64 || color>0xFFFFFF{return -2}
+        let Some(i)=self.alive.iter().position(|a|!*a) else{return -1};
+        self.commit_snapshot();
+        self.items[i]=Item{x:x.clamp(-2000,2000) as i16,y:y.clamp(-2000,2000) as i16,color,locked:false,kind:kind as u8,image:0};
+        self.alive[i]=true;self.scales[i]=100;self.texts[i]=text;self.count+=1;self.selected=i as i16;i as i32
+    }
+    pub fn add_image(&mut self, id:u32, x:i32, y:i32) -> i32 {
+        if self.count as usize>=N{return -1}
+        if id==0{return -2}
+        let Some(slot)=self.alive.iter().position(|a|!*a) else{return -1};
+        self.commit_snapshot();
+        self.items[slot]=Item{x:x.clamp(-2000,2000) as i16,y:y.clamp(-2000,2000) as i16,color:0xFFFFFF,locked:false,kind:18,image:id};
+        self.alive[slot]=true;self.scales[slot]=100;self.texts[slot].clear();
+        self.count+=1;self.selected=slot as i16;slot as i32
     }
     pub fn delete(&mut self) -> bool {
         let i=self.selected; if i<0{return false} let i=i as usize; if self.items[i].locked{return false}
@@ -196,7 +236,7 @@ impl Editor {
     }
     pub fn set_selected_text(&mut self, text:String) -> bool {
         let Some(item)=self.current() else{return false};
-        if !(14..=17).contains(&item.kind) || self.texts[self.selected as usize]==text {return false}
+        if !((14..=17).contains(&item.kind) || item.kind==19) || self.texts[self.selected as usize]==text {return false}
         self.commit_snapshot(); self.texts[self.selected as usize]=text; true
     }
     pub fn paste(&mut self) -> bool {
@@ -209,6 +249,11 @@ impl Editor {
     }
     // Reset preserves statistics and commits one snapshot, so it can be undone.
     pub fn reset(&mut self) {
+        if let Some(base)=self.baseline.clone() {
+            let current=self.snapshot();
+            if current.items==base.items && current.alive==base.alive && current.texts==base.texts && current.scales==base.scales && current.count==base.count {return}
+            self.commit_snapshot();self.restore(base);self.clip=None;self.clip_text=None;return
+        }
         let is_template = self.items[..TEMPLATE_N] == TEMPLATE && self.scales[..TEMPLATE_N].iter().all(|v|*v==100) && self.alive[..TEMPLATE_N] == [true;TEMPLATE_N] && self.alive[TEMPLATE_N..].iter().all(|v|!*v) && self.count == TEMPLATE_N as u8 && self.selected == -1 && self.texts[14]=="MERRY" && self.texts[15]=="XMAS" && self.texts[16]=="願你有溫暖的冬天" && self.texts[17]=="SEASON’S GREETINGS";
         self.clip = None; self.clip_text=None;
         if is_template { return; }
