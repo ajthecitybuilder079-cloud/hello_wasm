@@ -1,67 +1,34 @@
 <!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>聖誕賀卡工作室</title>
-<link rel="stylesheet" href="./style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>聖誕賀卡工作室</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./home.css">
 </head>
-<body>
+<body class="home">
 <script>
 try {
   if (sessionStorage.getItem('studioOpened')) document.documentElement.classList.add('studio-opened');
-  else sessionStorage.setItem('studioOpened', '1');
+  else sessionStorage.setItem('studioOpened','1');
 } catch {}
 </script>
-<div id="studioDoors" class="studio-doors" aria-hidden="true"><div class="door-left"></div><div class="door-right"></div></div>
-<header class="topbar">
-  <div><span class="eyebrow">CHRISTMAS STUDIO</span><h1>聖誕賀卡工作室</h1></div>
-  <button id="resetBtn" class="reset-btn" title="恢復模板（Alt + R）" aria-label="恢復模板（Alt + R）">⟲</button>
-  <nav class="top-actions" aria-label="歷史與匯出">
-    <div class="template-wrap">
-      <button id="templateBtn" aria-expanded="false" aria-controls="templatePanel">模板</button>
-      <div id="templatePanel" class="template-panel" hidden><strong>切換聖誕模板</strong><div id="templateChoices"></div></div>
-    </div>
-    <button id="undoBtn" title="復原 Ctrl/Cmd + Z" aria-label="復原">↶</button>
-    <button id="redoBtn" title="重做 Ctrl/Cmd + Shift + Z" aria-label="重做">↷</button>
-    <div class="export-wrap">
-      <button id="exportBtn" aria-expanded="false" aria-controls="exportMenu">匯出 ▾</button>
-      <div id="exportMenu" class="export-menu" hidden>
-        <button id="jpgBtn">JPG 圖片</button><button id="gifBtn">GIF 動畫</button>
-      </div>
-      <span id="greeting" role="status">🎄 聖誕快樂!!</span>
-    </div>
+<div class="studio-doors" aria-hidden="true"><div class="door-left"></div><div class="door-right"></div></div>
+<main class="home-content">
+  <span class="eyebrow">CHRISTMAS STUDIO</span>
+  <h1>聖誕賀卡工作室</h1>
+  <p>選擇製作方式，為祝福加上一點聖誕氣氛。</p>
+  <nav class="mode-cards" aria-label="製作模式">
+    <a class="mode-card" href="./image-editor.html">
+      <span class="mode-icon" aria-hidden="true">▧</span>
+      <strong>圖片版</strong><span>自由編輯圖形與文字，匯出 JPG 或 GIF。</span>
+    </a>
+    <a class="mode-card" href="./web-editor.html">
+      <span class="mode-icon" aria-hidden="true">✉</span>
+      <strong>網頁版</strong><span>客製互動賀卡，匯出 HTML 或 JPG。</span>
+    </a>
   </nav>
-</header>
-<main class="workspace">
-  <section class="canvas-area" aria-label="賀卡畫布">
-    <div class="canvas-wrap">
-      <canvas id="canvas" width="800" height="600" aria-label="聖誕賀卡畫布" tabindex="0"></canvas>
-      <input id="canvasText" maxlength="120" aria-label="編輯畫布文字" hidden>
-      <details class="background-control">
-        <summary>背景色</summary>
-        <div><input id="bgPicker" type="color" aria-label="背景選色"><input id="bgHex" type="text" maxlength="7" aria-label="背景 HEX"></div>
-      </details>
-    </div>
-    <div class="details"><span id="objectCount">物件：18 / 100</span></div>
-    <span id="status" class="sr-only" aria-live="polite"></span>
-    <div id="exportProgress" class="export-progress" hidden><progress max="30" value="0"></progress><span></span><button id="cancelGif">取消</button></div>
-    <div class="palette-row"><span>選取物件顏色</span><span id="palette"></span><span id="customColors"></span></div>
-  </section>
-  <aside class="library" aria-label="元件庫">
-    <h2>🎁 元件庫</h2>
-    <button id="snowAdd" class="snow-card" aria-pressed="false"><span class="snow-icon">❄</span><span>雪花效果</span><span class="plus">+</span></button>
-    <section id="snowSettings" class="snow-settings" hidden>
-      <label>雪花數量 <select id="particleCount"><option value="400">400</option><option value="1200">1200</option><option value="2500">2500</option></select></label>
-      <label>風力 <input id="wind" type="range" min="-100" max="100" value="0" step="5"><output id="windValue">0</output></label>
-      <label>重力 <input id="gravity" type="range" min="0" max="100" value="32" step="2"><output id="gravityValue">32</output></label>
-      <label>粒徑 <input id="particleSize" type="range" min="0.5" max="1.5" value="1" step="0.1"><output id="particleSizeValue">1.0×</output></label>
-    </section>
-    <button id="uploadBtn" class="upload-card"><span>▧</span> 上傳圖片 <span class="plus">+</span></button>
-    <input id="imageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" hidden>
-    <div id="componentList" class="component-list" tabindex="0" role="region" aria-label="可捲動的元件分類"></div>
-  </aside>
 </main>
-<script type="module" src="./app.js"></script>
 </body>
 </html>

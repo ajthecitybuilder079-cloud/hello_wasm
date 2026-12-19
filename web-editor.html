@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>互動賀卡｜聖誕工作室</title>
+  <link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./web/editor.css">
+</head>
+<body>
+<header class="web-header"><a class="home-link" href="./index.html">← 工作室首頁</a><span class="eyebrow">CHRISTMAS STUDIO</span><h1>互動賀卡工作室</h1></header>
+<main class="web-workspace">
+  <section class="web-panel">
+    <h2>選擇互動模板</h2><div id="templateList" class="web-choices"></div>
+    <form id="settings">
+      <label>收件人 <input id="recipient" maxlength="40" value="親愛的朋友"></label>
+      <label>祝福文字 <textarea id="message" maxlength="160" rows="4">願你有個溫暖又快樂的聖誕節！</textarea></label>
+      <label>署名 <input id="sender" maxlength="40" value="送上祝福"></label>
+      <label>背景色 <input id="webColor" type="color" value="#173d35"></label>
+    </form>
+  </section>
+  <section class="web-panel">
+    <h2>互動預覽</h2><div id="preview" class="web-stage"></div>
+    <div class="web-actions"><button id="reveal">揭曉祝福</button><button id="replay">重新播放</button><button id="saveHtml">下載 HTML</button><button id="saveJpg">下載 JPG</button></div>
+    <p id="webStatus" role="status"></p>
+  </section>
+</main>
+<script type="module" src="./web/editor.js"></script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+.home-link { display:block; width:fit-content; color:var(--gold); font-size:.8rem; margin-bottom:4px; }
 :root { color-scheme: dark; --forest:#10372e; --deep:#09251f; --gold:#e7bd65; --cream:#fff4d6; --red:#a93239; }
 body { margin:0; min-height:100vh; padding:clamp(12px,3vw,36px); color:var(--cream); font:15px/1.45 system-ui, sans-serif; background:radial-gradient(ellipse at top,#245c45,var(--deep) 75%); }
 button, input, select { font:inherit; }
