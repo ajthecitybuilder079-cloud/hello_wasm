@@ -28,3 +28,11 @@
   .home-lights i { animation:none; }
 }
 @media(max-width:480px) { .mode-cards { grid-template-columns:1fr; } }
+.draft-shelf { position:fixed; right:12px; bottom:12px; z-index:5; width:min(290px,calc(100vw - 24px)); pointer-events:none; }
+.draft-shelf details { width:fit-content; max-width:100%; margin-left:auto; background:var(--deep); border:1px solid var(--gold); border-radius:14px; padding:10px; pointer-events:auto; }
+.draft-shelf summary { cursor:pointer; color:var(--gold); }
+.draft-shelf details[open] { width:100%; max-height:65vh; overflow:auto; }
+.draft-row { display:grid; grid-template-columns:64px 1fr; align-items:center; gap:6px; padding:8px 0; border-bottom:1px solid #526b55; }
+.draft-row img { width:64px; height:48px; object-fit:cover; border-radius:4px; }
+.draft-row a { color:var(--gold); }
+.draft-row button,.draft-shelf #clearDrafts { padding:4px 8px; }

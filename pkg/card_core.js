@@ -205,6 +205,16 @@ export class Editor {
         wasm.editor_reset(this.__wbg_ptr);
     }
     /**
+     * @param {number} i
+     * @param {number} image
+     * @param {number} rotation
+     * @returns {boolean}
+     */
+    restore_metadata(i, image, rotation) {
+        const ret = wasm.editor_restore_metadata(this.__wbg_ptr, i, image, rotation);
+        return ret !== 0;
+    }
+    /**
      * @param {number} degrees
      * @returns {boolean}
      */

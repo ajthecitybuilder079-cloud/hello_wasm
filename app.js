@@ -409,3 +409,53 @@ document.addEventListener('keydown',ev=>{
 });
 loadTemplate(0);
 window.openStudioDoors?.();
+let draftId;
+$('#saveDraft').onclick=async()=>{
+  try{
+    const {save,identify,previewCanvas}=await import('./drafts.js');
+    if(editing>=0)textInput.blur();
+    const items=[];
+    for(let i=0;i<100;i++)if(editor.exists(i))items.push({
+      kind:editor.kind(i),x:editor.x(i),y:editor.y(i),color:editor.color(i),
+      scale:editor.scale(i),rotation:editor.rotation(i),text:editor.text(i),
+      locked:editor.locked(i),image:editor.image_id(i)
+    });
+    const assets=[];
+    for(const [id,a] of images){
+      const c=document.createElement('canvas'),ratio=Math.min(1,512/a.img.width,512/a.img.height);
+      c.width=Math.max(1,Math.round(a.img.width*ratio));c.height=Math.max(1,Math.round(a.img.height*ratio));
+      c.getContext('2d').drawImage(a.img,0,0,c.width,c.height);
+      assets.push({id,name:a.name,w:a.w,h:a.h,thumb:a.thumb,src:c.toDataURL('image/webp',.85)});
+    }
+    render(false,false);const thumbnail=previewCanvas(canvas);render();
+    const data={template:activeTemplate,items,assets,snow,wind,gravity,particleScale,particles:Number($('#particleCount').value)};
+    draftId=save('image',data,thumbnail,templates[activeTemplate].name,draftId);identify(draftId);
+    alert('已加入暫存');
+  }catch(error){render();alert(error.message);}
+};
+async function restoreDraft(){
+  const {current}=await import('./drafts.js'),draft=current('image');if(!draft)return;
+  const d=draft.data;
+  if(!templates[d.template]||!Array.isArray(d.items)||d.items.length>100)throw new Error('暫存資料無效');
+  const loaded=[];
+  for(const a of d.assets){
+    const img=new Image();img.src=a.src;await img.decode();
+    loaded.push([a.id,{...a,img:await createImageBitmap(img)}]);
+  }
+  loadTemplate(d.template);
+  for(const [id,a] of loaded)images.set(id,a);
+  nextImageId=Math.max(0,...images.keys())+1;
+  editor.begin_template();
+  d.items.forEach((p,i)=>{
+    if(!editor.template_item(p.kind,p.x,p.y,p.color,p.scale,p.text,p.locked))throw new Error('暫存物件無效');
+    editor.restore_metadata(i,p.image,p.rotation);
+  });
+  // Keep the template baseline created by loadTemplate for reset.
+  draftId=draft.id;wind=d.wind;gravity=d.gravity;particleScale=d.particleScale;
+  $('#wind').value=$('#windValue').value=wind;$('#gravity').value=$('#gravityValue').value=gravity;
+  $('#particleSize').value=particleScale;$('#particleSizeValue').value=particleScale.toFixed(1)+'×';
+  $('#particleCount').value=d.particles;editor.set_particle_scale(particleScale);
+  if(d.snow&&!snow)toggleSnow();
+  buildLibrary();render();
+}
+restoreDraft().catch(error=>{console.error(error);alert('暫存載入失敗：'+error.message);});

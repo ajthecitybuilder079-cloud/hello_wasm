@@ -209,6 +209,12 @@ impl Editor {
         self.alive[i]=true;self.scales[i]=scale.clamp(25,300) as u16;self.texts[i]=text;self.count+=1;true
     }
     pub fn finish_template(&mut self) { self.baseline=Some(self.snapshot()); }
+    // Restore saved metadata before finishing a draft load.
+    pub fn restore_metadata(&mut self,i:u32,image:u32,rotation:i32)->bool {
+        let i=i as usize;if i>=N || !self.alive[i]{return false}
+        self.items[i].image=image;
+        self.rotations[i]=((rotation.rem_euclid(360)+180)%360-180) as i16;true
+    }
     pub fn add_design(&mut self,kind:u32,x:i32,y:i32,color:u32,text:String)->i32 {
         if self.count as usize>=N{return -1}
         if kind==0 || kind>64 || color>0xFFFFFF{return -2}

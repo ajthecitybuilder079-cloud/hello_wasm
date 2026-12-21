@@ -48,4 +48,25 @@ $('#saveJpg').onclick=async()=>{
   }catch(error){$('#webStatus').textContent='JPG 匯出失敗';console.error(error);}
   finally{button.disabled=false;}
 };
-select(choices[0]).then(()=>window.openStudioDoors?.());
+let draftId;
+$('#saveDraft').onclick=async()=>{
+  if(!template)return;
+  try{
+    const {save,identify,previewSvg}=await import('../drafts.js');
+    const values=data(),svg=cardSvg(template,values),thumb=await previewSvg(svg);
+    draftId=save('web',{kind,...values},thumb,template.name,draftId);identify(draftId);
+    $('#webStatus').textContent='已加入暫存';
+  }catch(error){$('#webStatus').textContent=error.message;}
+};
+async function initialize(){
+  const {current}=await import('../drafts.js'),draft=current('web');
+  if(draft){
+    const d=draft.data,entry=choices.find(c=>c[0]===d.kind);
+    if(entry){
+      draftId=draft.id;$('#recipient').value=d.recipient;$('#message').value=d.message;
+      $('#sender').value=d.sender;$('#webColor').value=d.color;await select(entry);
+    }else await select(choices[0]);
+  }else await select(choices[0]);
+  window.openStudioDoors?.();
+}
+initialize().catch(error=>{console.error(error);window.openStudioDoors?.();});
